@@ -85,7 +85,7 @@ end
 subgraph AGENT[4. AI agent]
 direction TB
 ROUTE[Route by scheduling task]
-subgraph TASKS[Transformer functional</br>blocks]
+subgraph TASKS[Transformer functional blocks]
 direction TB
 PDCCH[PDCCH<br/>Control scheduling]
 PDSCH[PDSCH<br/>Downlink data]
@@ -104,7 +104,7 @@ direction TB
 DECODE[Postprocessing block<br/>Decode tokens,</br>validate constraints]
 DECISION[Compose RRM decision]
 APPLY[Apply allocation<br/>Current TTI]
-UPDATE[Update signals<br/>and scheduler state]
+UPDATE[Update signals<br/>and</br>scheduler state]
 end
 
 IC --> MERGE
