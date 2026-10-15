@@ -19,7 +19,7 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 * Use the auto-regressive behaviour of Transformers to make sequential, context-aware resource-allocation decisions.
 * Support PDCCH, PDSCH, PUSCH, and PUCCH scheduling tasks and their subtasks. PRACH scheduling task may also be considered during initial access of users within cell.
 * Reduce feature engineering, input filtering, grouping, and platform specific implementation effort.
-* Good to have introduce decoupling of uplink and downlink channels for better uplink throughput (data rate) and avoiding capacity limitation for uplink.
+* Good to have introduce decoupling of uplink and downlink channels for better uplink throughput (data rate) and avoiding capacity limitation for uplink. Then separate AI agent, one for uplink and other one for downlink are needed in stead of unfied AI agent design.
 
 ## System Architecture
 *	Input signals: Initial Configuration signals include CSI-RS port count and FDD/TDD mode. External Input signals include dynamic information such as downlink buffer status and power headroom.
