@@ -15,6 +15,8 @@ class SlotResult:
     dl_served_bytes: int
     ul_served_bytes: int
     feasible: bool
+    policy_status: str = "baseline"
+    policy_reason: str = ""
 
 
 class SyntheticCell:
@@ -81,7 +83,8 @@ def run_episode(config: CellConfig, agent: UnifiedAgent, seed: int, slots: int =
         observation = cell.observation()
         result = agent.decide(observation, state)
         applied = cell.apply(observation, result.decision)
-        agent.record_applied(result, state)
+        applied = SlotResult(applied.observation, applied.decision, applied.dl_served_bytes,
+                             applied.ul_served_bytes, applied.feasible, result.status, result.reason)
+        agent.record_applied(result, state, observation.slot)
         results.append(applied)
     return results
-

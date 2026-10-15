@@ -15,8 +15,14 @@ class UEConfig:
     pending_pucch: bool = False
 
     def __post_init__(self) -> None:
-        if not self.ue_id:
-            raise ValueError("ue_id must not be empty")
+        if not isinstance(self.ue_id, str) or not self.ue_id:
+            raise ValueError("ue_id must be a non-empty string")
+        for name, value in (("priority", self.priority), ("cqi", self.cqi),
+                            ("dl_buffer_bytes", self.dl_buffer_bytes), ("ul_buffer_bytes", self.ul_buffer_bytes)):
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ValueError(f"{name} must be an integer")
+        if not isinstance(self.pending_pucch, bool):
+            raise ValueError("pending_pucch must be a boolean")
         if not 0 <= self.priority <= 3:
             raise ValueError("priority must be between 0 and 3")
         if not 1 <= self.cqi <= 15:
@@ -40,6 +46,14 @@ class CellConfig:
     max_context_tokens: int = 256
 
     def __post_init__(self) -> None:
+        if any(not isinstance(ue, UEConfig) for ue in self.ues):
+            raise ValueError("ues must contain UEConfig entries")
+        for name, value in (("dl_prbs", self.dl_prbs), ("ul_prbs", self.ul_prbs),
+                            ("cce_count", self.cce_count), ("max_mcs", self.max_mcs),
+                            ("symbols_per_slot", self.symbols_per_slot),
+                            ("max_context_tokens", self.max_context_tokens)):
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ValueError(f"{name} must be an integer")
         if len(self.ues) > 8:
             raise ValueError("at most 8 UEs are supported by the bounded prototype vocabulary")
         if len({ue.ue_id for ue in self.ues}) != len(self.ues):
@@ -69,6 +83,12 @@ class CellConfig:
 class Observation:
     slot: int
     ues: tuple[UEConfig, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.slot, int) or isinstance(self.slot, bool) or self.slot < 0:
+            raise ValueError("slot must be a non-negative integer")
+        if any(not isinstance(ue, UEConfig) for ue in self.ues):
+            raise ValueError("observation ues must contain UEConfig entries")
 
 
 @dataclass(frozen=True)
@@ -104,4 +124,4 @@ class Decision:
 @dataclass
 class SchedulerState:
     history: list[Decision] = field(default_factory=list)
-
+    history_slots: list[int] = field(default_factory=list)

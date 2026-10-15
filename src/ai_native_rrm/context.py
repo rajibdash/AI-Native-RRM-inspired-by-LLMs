@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from .schemas import CellConfig, Decision, Observation, SchedulerState
-from .tokenizer import Vocabulary, float_tokens, integer_tokens
+from .schemas import CellConfig, Decision, Observation, PdcchGrant, SchedulerState
+from .tokenizer import Vocabulary, float_tokens, integer_tokens, offset_tokens
 
 
 def _field(name: str, value: int | float | str) -> list[str]:
@@ -70,8 +70,7 @@ def parse_action(tokens: list[str], config: CellConfig) -> Decision:
             raise ValueError("PDCCH no-op fields must all be NOOP")
         pdcch = None
     else:
-        pdcch = __import__("ai_native_rrm.schemas", fromlist=["PdcchGrant"]).PdcchGrant(
-            get_ue(c_ue), number(agg, "AGG"), number(cce, "CCE"))
+        pdcch = PdcchGrant(get_ue(c_ue), number(agg, "AGG"), number(cce, "CCE"))
 
     def data(fields: list[str]):
         from .schemas import DataGrant
@@ -110,15 +109,19 @@ def context_records(config: CellConfig, observation: Observation, state: Schedul
         _field("ul_prbs", config.ul_prbs), _field("cce_count", config.cce_count),
     ])
     ue_order = {ue.ue_id: index for index, ue in enumerate(sorted(config.ues, key=lambda item: item.ue_id))}
-    live = [_field("slot", observation.slot), _field("duplex", config.direction(observation.slot))]
+    live = [[f"K:slot", *offset_tokens(observation.slot, observation.slot)],
+            _field("duplex", config.direction(observation.slot))]
     for ue in sorted(observation.ues, key=lambda item: item.ue_id):
         live += [_field("ue", f"UE{ue_order[ue.ue_id]}"), _field("priority", ue.priority),
                  _field("cqi", ue.cqi), _field("phr_db", ue.power_headroom_db),
                  _field("dl_bytes", ue.dl_buffer_bytes), _field("ul_bytes", ue.ul_buffer_bytes),
                  _field("pending_pucch", ue.pending_pucch)]
     records = [initial, _record("REC:OBS", live)]
-    for previous in state.history:
-        records.append(_record("REC:HISTORY", [*_field("pdcch", previous.pdcch.ue_id if previous.pdcch else "NOOP"),
+    if len(state.history) != len(state.history_slots):
+        raise ValueError("scheduler history decisions and slot indices must align")
+    for previous, previous_slot in zip(state.history, state.history_slots):
+        records.append(_record("REC:HISTORY", [[f"K:slot", *offset_tokens(previous_slot, observation.slot)],
+                                               *_field("pdcch", previous.pdcch.ue_id if previous.pdcch else "NOOP"),
                                                *_field("pdsch", previous.pdsch.ue_id if previous.pdsch else "NOOP"),
                                                *_field("pusch", previous.pusch.ue_id if previous.pusch else "NOOP"),
                                                *_field("pucch", previous.pucch.ue_id if previous.pucch else "NOOP")]))
@@ -140,4 +143,3 @@ def build_context(config: CellConfig, observation: Observation, state: Scheduler
             break
         selected.insert(1, record)
     return vocabulary.encode([token for record in selected for token in record])
-

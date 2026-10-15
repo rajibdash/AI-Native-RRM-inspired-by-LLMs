@@ -39,6 +39,41 @@ def float_tokens(value: float | int | Decimal) -> list[str]:
             *(f"D{int(group):02d}" for group in groups), "ENDFLT"]
 
 
+def integer_from_tokens(tokens: list[str] | tuple[str, ...]) -> int:
+    if len(tokens) < 4 or tokens[:1] != ["INT"] or tokens[1] not in {"NEG", "POS"} \
+            or tokens[-1] != "ENDNUM":
+        raise ValueError("invalid integer token sequence")
+    chunks = tokens[2:-1]
+    if not chunks or any(not token.startswith("D") or not token[1:].isdigit()
+                         or not 0 <= int(token[1:]) <= 99 for token in chunks):
+        raise ValueError("invalid integer digit chunk")
+    value = sum(int(token[1:]) * 100**index for index, token in enumerate(chunks))
+    if value > 999_999_999:
+        raise ValueError("integer token sequence exceeds supported range")
+    return -value if tokens[1] == "NEG" else value
+
+
+def float_from_tokens(tokens: list[str] | tuple[str, ...]) -> Decimal:
+    if len(tokens) < 8 or tokens[:1] != ["FLOAT"] or tokens[1] not in {"NEG", "POS"} \
+            or tokens[-1] != "ENDFLT" or "DOT" not in tokens:
+        raise ValueError("invalid float token sequence")
+    dot = tokens.index("DOT")
+    integer = integer_from_tokens(["INT", "POS", *tokens[2:dot], "ENDNUM"])
+    groups = tokens[dot + 1:-1]
+    if len(groups) != 3 or any(not token.startswith("D") or not token[1:].isdigit()
+                               or not 0 <= int(token[1:]) <= 99 for token in groups):
+        raise ValueError("float requires three two-digit fractional groups")
+    fraction = "".join(token[1:] for token in groups)
+    value = Decimal(f"{integer}.{fraction}")
+    return -value if tokens[1] == "NEG" else value
+
+
+def offset_tokens(value: int, current_slot: int) -> list[str]:
+    if not isinstance(value, int) or not isinstance(current_slot, int):
+        raise ValueError("slot offsets require integer slot indices")
+    return ["OFFSET", *integer_tokens(value - current_slot)]
+
+
 class Vocabulary:
     """Fixed vocabulary: model construction and inference always share identical IDs."""
 
@@ -77,4 +112,3 @@ class Vocabulary:
         if tokens != list(vocabulary.tokens):
             raise ValueError("checkpoint vocabulary does not match this tokenizer version")
         return vocabulary
-

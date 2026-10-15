@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 
 import torch
 from torch import nn
@@ -11,7 +13,7 @@ from .agent import UnifiedAgent
 from .baseline import baseline_decision
 from .context import action_tokens, build_context
 from .model import SharedTransformer, shifted_targets
-from .schemas import CellConfig, SchedulerState
+from .schemas import CellConfig, SchedulerState, UEConfig
 from .simulator import SyntheticCell, default_config, run_episode
 from .tokenizer import BOS, EOS, Vocabulary
 
@@ -29,8 +31,22 @@ def collect_examples(episodes: int, seed_start: int = 0, slots: int = 8, traffic
                              Vocabulary().encode(action_tokens(decision, config))))
             cell.apply(observation, decision)
             state.history.append(decision)
+            state.history_slots.append(observation.slot)
             del state.history[:-8]
+            del state.history_slots[:-8]
     return config, examples
+
+
+def episode_seed_splits(episodes: int) -> dict[str, range]:
+    if episodes < 1:
+        raise ValueError("episodes must be at least 1")
+    validation = max(2, episodes // 3)
+    test = max(2, episodes // 3)
+    return {
+        "train": range(0, episodes),
+        "validation": range(10_000, 10_000 + validation),
+        "test": range(20_000, 20_000 + test),
+    }
 
 
 def _batch(examples, indices, pad_id, bos_id):
@@ -49,11 +65,16 @@ def _batch(examples, indices, pad_id, bos_id):
 
 def train_checkpoint(output: str | Path, episodes: int = 8, slots: int = 6,
                      epochs: int = 8, seed: int = 7, dimension: int = 32) -> dict:
+    if episodes < 1 or slots < 1 or epochs < 1:
+        raise ValueError("episodes, slots, and epochs must be positive")
+    if dimension < 4 or dimension % 4:
+        raise ValueError("model dimension must be a positive multiple of 4")
     torch.manual_seed(seed)
     random.seed(seed)
     vocabulary = Vocabulary()
-    config, train_data = collect_examples(episodes, 0, slots)
-    _, validation_data = collect_examples(max(2, episodes // 3), 10_000, slots)
+    splits = episode_seed_splits(episodes)
+    config, train_data = collect_examples(episodes, splits["train"].start, slots)
+    _, validation_data = collect_examples(len(splits["validation"]), splits["validation"].start, slots)
     model = SharedTransformer(len(vocabulary.tokens), vocabulary.ids["<PAD>"], dimension=dimension,
                               maximum_length=max(config.max_context_tokens, 64))
     optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
@@ -73,7 +94,8 @@ def train_checkpoint(output: str | Path, episodes: int = 8, slots: int = 6,
             optimizer.step()
     validation = evaluate_teacher_forced(model, validation_data, vocabulary)
     checkpoint = {
-        "format": 1, "vocabulary": vocabulary.state_dict(), "config": {
+        "format": 1, "tokenizer_version": 1, "vocabulary": vocabulary.state_dict(),
+        "prototype_config": asdict(config), "normalization": None, "config": {
             "dimension": dimension, "heads": 4, "layers": 1,
             "maximum_length": max(config.max_context_tokens, 64),
         }, "model": model.state_dict(), "validation": validation,
@@ -87,7 +109,17 @@ def train_checkpoint(output: str | Path, episodes: int = 8, slots: int = 6,
 
 def evaluate_teacher_forced(model, examples, vocabulary):
     model.eval()
-    correct = total = 0
+    correct = total = exact = 0
+    actions = 0
+    field_correct: dict[str, int] = {}
+    field_total: dict[str, int] = {}
+    fields = {
+        "pdcch_ue": 1, "pdcch_aggregation": 2, "pdcch_start_cce": 3,
+        "pdsch_ue": 5, "pdsch_start_prb": 6, "pdsch_prb_count": 7,
+        "pdsch_mcs": 8, "pdsch_symbols": 9, "pusch_ue": 11,
+        "pusch_start_prb": 12, "pusch_prb_count": 13, "pusch_mcs": 14,
+        "pusch_symbols": 15, "pucch_ue": 17, "pucch_prb": 18,
+    }
     with torch.no_grad():
         for start in range(0, len(examples), 8):
             indices = list(range(start, min(start + 8, len(examples))))
@@ -96,14 +128,34 @@ def evaluate_teacher_forced(model, examples, vocabulary):
             mask = labels.ne(vocabulary.ids["<PAD>"])
             correct += int((predictions.eq(labels) & mask).sum())
             total += int(mask.sum())
-    return {"teacher_forced_token_accuracy": correct / max(total, 1)}
+            for row in range(len(indices)):
+                length = int(mask[row].sum())
+                exact += int(torch.equal(predictions[row, :length], labels[row, :length]))
+                actions += 1
+                for name, position in fields.items():
+                    field_correct[name] = field_correct.get(name, 0) + int(
+                        predictions[row, position].eq(labels[row, position]))
+                    field_total[name] = field_total.get(name, 0) + 1
+    return {
+        "teacher_forced_token_accuracy": correct / max(total, 1),
+        "teacher_forced_exact_action_accuracy": exact / max(actions, 1),
+        "teacher_forced_field_accuracy": {
+            name: field_correct[name] / field_total[name] for name in fields
+        },
+    }
 
 
 def load_checkpoint(path: str | Path, device: str = "cpu"):
     checkpoint = torch.load(path, map_location=device, weights_only=True)
-    if checkpoint.get("format") != 1:
+    if checkpoint.get("format") != 1 or checkpoint.get("tokenizer_version") != 1:
         raise ValueError("unsupported checkpoint format")
     vocabulary = Vocabulary.from_state_dict(checkpoint["vocabulary"])
+    saved_cell = checkpoint.get("prototype_config")
+    if not isinstance(saved_cell, dict) or checkpoint.get("normalization") is not None:
+        raise ValueError("checkpoint is missing compatible prototype configuration")
+    cell_config = dict(saved_cell)
+    cell_config["ues"] = tuple(UEConfig(**ue) for ue in saved_cell["ues"])
+    CellConfig(**cell_config)
     config = checkpoint["config"]
     model = SharedTransformer(len(vocabulary.tokens), vocabulary.ids["<PAD>"],
                               dimension=config["dimension"], heads=config["heads"],
@@ -113,20 +165,40 @@ def load_checkpoint(path: str | Path, device: str = "cpu"):
     return model, vocabulary, checkpoint
 
 
-def evaluate_closed_loop(model, vocabulary, episodes: int = 4, slots: int = 6, seed_start: int = 20_000):
+def evaluate_closed_loop(model, vocabulary, episodes: int = 4, slots: int = 6,
+                         seed_start: int = 20_000, checkpoint_config: dict | None = None):
+    if episodes < 1 or slots < 1:
+        raise ValueError("episodes and slots must be positive")
     config = default_config()
-    agent = UnifiedAgent(config, model, vocabulary)
+    agent = UnifiedAgent(config, model, vocabulary, trained=True, checkpoint_config=checkpoint_config)
     all_results = []
+    started = perf_counter()
     for seed in range(seed_start, seed_start + episodes):
         all_results.extend(run_episode(config, agent, seed, slots))
+    learned = sum(r.policy_status == "learned" for r in all_results)
+    fallbacks = sum(r.policy_status == "fallback" for r in all_results)
+    elapsed = perf_counter() - started
+    per_ue = {ue.ue_id: 0 for ue in config.ues}
+    for result in all_results:
+        if result.decision.pdsch:
+            per_ue[result.decision.pdsch.ue_id] += result.dl_served_bytes
+        if result.decision.pusch:
+            per_ue[result.decision.pusch.ue_id] += result.ul_served_bytes
+    served = list(per_ue.values())
+    fairness = (sum(served) ** 2 / (len(served) * sum(value * value for value in served))) \
+        if served and sum(value * value for value in served) else 0.0
     return {
         "episodes": episodes, "slots": len(all_results),
-        "feasible_before_fallback_rate": 1.0,
-        "fallback_rate": sum(r.decision == baseline_decision(config, r.observation) for r in all_results) / max(len(all_results), 1),
+        "feasible_before_fallback_rate": learned / max(len(all_results), 1),
+        "fallback_rate": fallbacks / max(len(all_results), 1),
         "dl_bytes_served": sum(r.dl_served_bytes for r in all_results),
         "ul_bytes_served": sum(r.ul_served_bytes for r in all_results),
         "slots_with_any_grant": sum(bool(r.decision.pdsch or r.decision.pusch or r.decision.pucch) for r in all_results),
-        "note": "Synthetic teacher-imitation evaluation; fallback rate is approximated by decision equality.",
+        "no_op_rate": sum(not (r.decision.pdsch or r.decision.pusch or r.decision.pucch)
+                          for r in all_results) / max(len(all_results), 1),
+        "jain_service_fairness": fairness,
+        "runtime_seconds": elapsed,
+        "note": "Synthetic teacher-imitation closed-loop evaluation; not real-radio performance or optimality.",
     }
 
 
@@ -139,4 +211,3 @@ def write_jsonl(path: str | Path, episodes: int, slots: int, seed_start: int = 0
         for source, target in examples:
             output.write(json.dumps({"source": vocabulary.decode(source), "target": vocabulary.decode(target)}) + "\n")
     return len(examples)
-
