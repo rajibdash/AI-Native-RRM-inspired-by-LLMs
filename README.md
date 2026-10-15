@@ -2,94 +2,83 @@
 
 ## Design flow
 
+Read the pipeline from top to bottom: network inputs → context assembly → preprocessing → AI task routing → decision generation and execution. The nested PDCCH section expands its autoregressive scheduling steps; dashed arrows feed updated signals and history into the next transmission time interval (TTI).
+
 ```mermaid
-flowchart LR
+flowchart TB
 
-subgraph IN[1. Network Inputs]
+subgraph IN[1. Network inputs]
 direction TB
-IC[Initial Configuration
-CSI-RS ports and FDD/TDD]
-EI[External Inputs
-DL buffer, power headroom, channel state]
-ST[Scheduler State and recent decisions]
+IC[Initial configuration<br/>CSI-RS ports, FDD/TDD]
+EI[External inputs<br/>DL buffer, power headroom,<br/>channel state]
+ST[Scheduler state<br/>Recent decisions]
 end
 
-subgraph CTX[2. Context Assembly]
+subgraph CTX[2. Context assembly]
 direction TB
-MERGE[Combine constant IC with latest EI and state]
-MSL[Apply sliding context window
-Maximum Sequence Length, e.g. 1000 tokens]
+MERGE[Merge configuration,<br/>live signals and state]
+MSL[Sliding context window<br/>Bounded token length]
 end
 
-subgraph PRE[3. Preprocessing Block 102]
+subgraph PRE[3. Preprocessing block 102]
 direction TB
-RULES[Rule-based mapping and signal normalization]
-BREAK{Select tokenization method}
-NAIVE[Naive
-signal name plus value]
-OFFSET[Offset-based
-slot offset]
-INTEGER[Integer
-two-digit chunks]
-FLOAT[Float
-sign and digit groups]
-MAP[Mapper 202
-tokens to vocabulary IDs]
+RULES[Map and normalize signals]
+BREAK{Choose tokenization}
+NAIVE[Naive<br/>Name + value]
+OFFSET[Offset-based<br/>Slot offset]
+INTEGER[Integer<br/>Two-digit chunks]
+FLOAT[Float<br/>Sign + digit groups]
+MAP[Mapper 202<br/>Tokens to vocabulary IDs]
 end
 
-subgraph AGENT[4. AI Agent 104]
+subgraph AGENT[4. AI agent 104]
 direction TB
-ROUTE[Route token context by scheduling task]
+ROUTE[Route by scheduling task]
 subgraph TASKS[Transformer functional blocks 300a-d]
-direction LR
-PDCCH[PDCCH control scheduling]
-PDSCH[PDSCH downlink data scheduling]
-PUSCH[PUSCH uplink data scheduling]
-PUCCH[PUCCH uplink control scheduling]
+direction TB
+PDCCH[PDCCH<br/>Control scheduling]
+PDSCH[PDSCH<br/>Downlink data]
+PUSCH[PUSCH<br/>Uplink data]
+PUCCH[PUCCH<br/>Uplink control]
 end
 subgraph PDCCHFLOW[PDCCH autoregressive subtasks]
-direction LR
+direction TB
 USER[Predict user priority] -- selected UE --> NCCE[Predict number of CCEs]
 NCCE -- UE and nCCE --> START[Predict starting CCE]
 end
 end
 
-subgraph OUT[5. Decision Generation and Execution]
+subgraph OUT[5. Decision generation and execution]
 direction TB
-DECODE[Postprocessing Block 106
-decode output tokens and validate constraints]
-DECISION[Compose RRM allocation decision]
-APPLY[Apply allocation at current TTI]
-UPDATE[Update buffers, power, channel and scheduler state]
+DECODE[Postprocessing block 106<br/>Decode tokens, validate constraints]
+DECISION[Compose RRM decision]
+APPLY[Apply allocation<br/>Current TTI]
+UPDATE[Update signals<br/>and scheduler state]
 end
 
-IC -- static context --> MERGE
-EI -- real-time signals --> MERGE
-ST -- history --> MERGE
-MERGE -- ordered signal sequence --> MSL
-MSL -- bounded context --> RULES
-RULES -- typed signals --> BREAK
-BREAK -- categorical and bounded values --> NAIVE
-BREAK -- slot-related values --> OFFSET
-BREAK -- large-range integers --> INTEGER
-BREAK -- floating-point values --> FLOAT
-NAIVE -- tokens --> MAP
-OFFSET -- tokens --> MAP
-INTEGER -- tokens --> MAP
-FLOAT -- tokens --> MAP
-MAP -- token IDs --> ROUTE
-ROUTE -- control task --> PDCCH
-ROUTE -- downlink data task --> PDSCH
-ROUTE -- uplink data task --> PUSCH
-ROUTE -- uplink control task --> PUCCH
-PDCCH -- context --> USER
-START -- output tokens --> DECODE
-PDSCH -- allocation tokens --> DECODE
-PUSCH -- allocation tokens --> DECODE
-PUCCH -- allocation tokens --> DECODE
-DECODE -- actionable parameters --> DECISION
-DECISION -- scheduled resources --> APPLY
-APPLY -- observed outcome --> UPDATE
+IC --> MERGE
+EI --> MERGE
+ST --> MERGE
+MERGE --> MSL --> RULES --> BREAK
+BREAK -- categorical / bounded --> NAIVE
+BREAK -- slot --> OFFSET
+BREAK -- integer --> INTEGER
+BREAK -- float --> FLOAT
+NAIVE --> MAP
+OFFSET --> MAP
+INTEGER --> MAP
+FLOAT --> MAP
+MAP --> ROUTE
+ROUTE --> PDCCH
+ROUTE --> PDSCH
+ROUTE --> PUSCH
+ROUTE --> PUCCH
+PDCCH --> USER
+START --> DECODE
+PDSCH --> DECODE
+PUSCH --> DECODE
+PUCCH --> DECODE
+DECODE --> DECISION --> APPLY --> UPDATE
 UPDATE -. next TTI .-> EI
 UPDATE -. refreshed history .-> ST
 
@@ -103,6 +92,8 @@ class ROUTE,PDCCH,PDSCH,PUSCH,PUCCH,USER,NCCE,START model;
 class DECODE,DECISION,APPLY,UPDATE output;
 
 ```
+
+Context assembly orders the initial configuration, latest external inputs and scheduler history into a sliding window bounded by the maximum sequence length (for example, 1000 tokens). Preprocessing uses rule-based mapping and normalization, then tokenizes categorical or bounded values, slot offsets, large-range integers or floating-point values before mapping tokens to vocabulary IDs. After execution, buffers, power, channel information and scheduler state are refreshed for the next TTI.
 
 ---
 
