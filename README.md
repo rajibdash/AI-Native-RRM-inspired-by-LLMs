@@ -60,14 +60,14 @@ flowchart TB
 
 subgraph IN[1. Network inputs]
 direction TB
-IC[Initial configuration<br/>CSI-RS ports, FDD/TDD]
+IC[Initial configuration<br/>CSI-RS ports,</br>FDD/TDD]
 EI[External inputs<br/>DL buffer, power headroom,<br/>channel state]
 ST[Scheduler state<br/>Recent decisions]
 end
 
 subgraph CTX[2. Context assembly]
 direction TB
-MERGE[Merge configuration,<br/>live signals and state]
+MERGE[Merge configuration,<br/>live signals</br>and state]
 MSL[Sliding context window<br/>Bounded token length]
 end
 
