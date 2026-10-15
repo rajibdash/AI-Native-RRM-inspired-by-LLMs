@@ -71,7 +71,7 @@ MERGE[Merge configuration,<br/>live signals and state]
 MSL[Sliding context window<br/>Bounded token length]
 end
 
-subgraph PRE[3. Preprocessing block 102]
+subgraph PRE[3. Preprocessing block]
 direction TB
 RULES[Map and normalize signals]
 BREAK{Choose tokenization}
@@ -79,13 +79,13 @@ NAIVE[Naive<br/>Name + value]
 OFFSET[Offset-based<br/>Slot offset]
 INTEGER[Integer<br/>Two-digit chunks]
 FLOAT[Float<br/>Sign + digit groups]
-MAP[Mapper 202<br/>Tokens to vocabulary IDs]
+MAP[Mapper<br/>Tokens to vocabulary IDs]
 end
 
-subgraph AGENT[4. AI agent 104]
+subgraph AGENT[4. AI agent(Unified)]
 direction TB
 ROUTE[Route by scheduling task]
-subgraph TASKS[Transformer functional blocks 300a-d]
+subgraph TASKS[Transformer functional blocks]
 direction TB
 PDCCH[PDCCH<br/>Control scheduling]
 PDSCH[PDSCH<br/>Downlink data]
@@ -101,7 +101,7 @@ end
 
 subgraph OUT[5. Decision generation and execution]
 direction TB
-DECODE[Postprocessing block 106<br/>Decode tokens, validate constraints]
+DECODE[Postprocessing block<br/>Decode tokens, validate constraints]
 DECISION[Compose RRM decision]
 APPLY[Apply allocation<br/>Current TTI]
 UPDATE[Update signals<br/>and scheduler state]
