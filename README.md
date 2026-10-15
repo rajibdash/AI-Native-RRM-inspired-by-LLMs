@@ -45,7 +45,7 @@ PUSCH UE1 PRB0 LEN4 MCS7 SYM14 PUCCH UE2 PRB23 <EOS>
 - Synthetic service capacity is `PRBs × symbols × (MCS + 1) × 10` bytes. It is only a toy queue model.
 - `PRACH` is an extension point, not an implemented or learned task. The original README's example data volumes and accuracy values remain unverified background, not results of this repository.
 
-See [architecture](docs/architecture.md), [extension guide](docs/extending.md), and the [preserved original draft](docs/original-draft.md).
+See [architecture](docs/architecture.md), [extension guide](docs/extending.md), and the [original draft with PDF-derived design flows and source notes](docs/original-draft.md).
 
 ## Project layout
 
