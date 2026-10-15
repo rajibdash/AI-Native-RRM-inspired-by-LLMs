@@ -18,4 +18,3 @@ If the task consumes an existing pool, reserve it in the same composed-plan ledg
 - Alternative simulators or trace-backed adapters, with train/validation/test separation by independent episodes or source traces.
 
 The current simulator and all reported metrics are synthetic; these extension ideas are not claims of standards compliance or operational performance.
-
