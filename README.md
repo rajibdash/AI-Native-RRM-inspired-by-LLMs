@@ -43,7 +43,7 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 * PUCCH: Uplink control allocation for HARQ acknowledgements, scheduling requests, and channel-quality indicators.
 
 ## Training and Evaluation
-*	Example data: 120,000 training samples plus 15,000 validation and 15,000 test samples from a simulated 1 km cell.
+*	Example data: 130,000 training samples plus 15,000 validation and 15,000 test samples from a simulated 1 km cell.
 *	Example configuration: batch size 16, learning rate 1e-6, Adam optimizer, and approximately 50 epochs; multi-step cases may use about 90 epochs.
 *	User-priority prediction accuracy: 94.8%.
 *	Number-of-CCEs prediction accuracy: 96.25%.
