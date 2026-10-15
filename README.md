@@ -23,7 +23,7 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 
 ## System Architecture
 *	Input signals: Initial Configuration signals include CSI-RS port count and FDD/TDD mode. External Input signals include dynamic information such as downlink buffer status and power headroom.
-*	Sequence window: Constant IC signals are combined with the most recent EI signals up to a maximum sequence length; an example MSL is 1000 tokens.
+*	Sequence window: Constant IC signals are combined with the most recent EI signals up to a maximum sequence length, an example MSL is 1000 tokens.
 *	Preprocessing: Rule-based mapping, state handling, a breaker, and a token-to-ID mapper convert heterogeneous scheduler signals into model-ready tokens.
 *	AI agent: Functional blocks contain one or more encoder-decoder Transformer models for the four scheduler task families.
 *	Postprocessing: Model tokens are converted back into actionable scheduler outputs.
@@ -43,8 +43,8 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 * PUCCH: Uplink control allocation for HARQ acknowledgements, scheduling requests, and channel-quality indicators.
 * PRACH: Initial access and link budget.
 
-## Training and Evaluation
-*	Example data: 130,000 training samples plus 15,000 validation and 15,000 test samples from a simulated 1 km cell.
+## Training and Evaluation (Simulation environment and results)
+*	Example data: 130,000 training samples plus 16,000 validation and 16,000 test samples from a simulated 1 km cell.
 *	Example configuration: batch size 16, learning rate 1e-6, Adam optimizer, and approximately 50 epochs; multi-step cases may use about 90 epochs.
 *	User-priority prediction accuracy: 94.8%.
 *	Number-of-CCEs prediction accuracy: 96.25%.
