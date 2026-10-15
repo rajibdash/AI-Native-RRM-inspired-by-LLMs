@@ -1,0 +1,7 @@
+{
+  "episodes": 2,
+  "slots": 3,
+  "epochs": 2,
+  "seed": 7,
+  "output": "artifacts/smoke.pt"
+}
