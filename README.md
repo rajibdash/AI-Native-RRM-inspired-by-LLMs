@@ -68,7 +68,7 @@ end
 subgraph CTX[2. Context assembly]
 direction TB
 MERGE[Merge<br/>configuration,<br/>live signals</br>and state]
-MSL[Sliding context window<br/>Bounded token length]
+MSL[Sliding context window<br/>Bounded</br>token length]
 end
 
 subgraph PRE[3. Preprocessing block]
@@ -79,20 +79,20 @@ NAIVE[Naive<br/>Name + value]
 OFFSET[Offset-based<br/>Slot offset]
 INTEGER[Integer<br/>Two-digit chunks]
 FLOAT[Float<br/>Sign + digit groups]
-MAP[Mapper<br/>Tokens to vocabulary IDs]
+MAP[Mapper<br/>Tokens to</br>vocabulary IDs]
 end
 
 subgraph AGENT[4. AI agent]
 direction TB
 ROUTE[Route by scheduling task]
-subgraph TASKS[Transformer functional blocks]
+subgraph TASKS[Transformer functional</br>blocks]
 direction TB
 PDCCH[PDCCH<br/>Control scheduling]
 PDSCH[PDSCH<br/>Downlink data]
 PUSCH[PUSCH<br/>Uplink data]
 PUCCH[PUCCH<br/>Uplink control]
 end
-subgraph PDCCHFLOW[PDCCH autoregressive subtasks]
+subgraph PDCCHFLOW[PDCCH autoregressive</br>subtasks]
 direction TB
 USER[Predict user priority] -- selected UE --> NCCE[Predict number of CCEs]
 NCCE -- UE and nCCE --> START[Predict starting CCE]
@@ -101,7 +101,7 @@ end
 
 subgraph OUT[5. Decision generation and execution]
 direction TB
-DECODE[Postprocessing block<br/>Decode tokens, validate constraints]
+DECODE[Postprocessing block<br/>Decode tokens,</br>validate constraints]
 DECISION[Compose RRM decision]
 APPLY[Apply allocation<br/>Current TTI]
 UPDATE[Update signals<br/>and scheduler state]
