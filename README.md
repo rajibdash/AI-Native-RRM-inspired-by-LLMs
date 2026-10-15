@@ -4,7 +4,7 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 ## Background
 * AI is expected to play a crucial/pivotal role in next generation wireless systems, i.e., 6G, by either enhancing or replacing current technologies used in 4G and 5G systems. This is caused by the need for more efficient and adaptive solutions to manage complex communication environments. For instance, AI is shown to improve radio resource allocation, better energy efficiency, spectrum sensing, and latency in various scenarios. (__NOTE__: Proactive Security and threat prediction is also **IMPORTANT**)
   
-* Radio Resource Management (RRM) and its scheduling mechanisms are a significant area of impact for Al. This is because RRM includes various multi-objective optimization problems and classification tasks which, unlike traditional approaches, Al is able to address efficiently. For instance, recent studies show Al’s potential to improve resource allocation while adapting to various dynamic conditions.
+* Radio Resource Management (RRM) and its scheduling mechanisms are a significant area of impact for Al. This is because RRM includes various multi-objective optimization problems and classification tasks which, unlike traditional approaches, Al is able to address efficiently. For instance, recent studies show Al’s potential to _*improve resource allocation while adapting to various dynamic conditions i.e., RF conditions*_.
   
 * The known prior art presents a transformer-based deep reinforcement learning (TDRL) approach that optimizes resource allocation in multi-user cellular networks, improving spectral efficiency and fairness. Likewise, the decision transformer framework enhances adaptability and efficiency in resource management. In addition, the prior art proposes a deep reinforcement learning (DRL) model for load balancing in 6G networks, which improves throughput and latency by adapting to real time network conditions and sudden traffic changes. Such models based on __reinforcement learning techniques__ often rely on user-defined reward functions that could be potentially far from the real-world requirements needed by the operators.
   
@@ -15,11 +15,11 @@ This Markdown ready brief summarizes an AI-native scheduler that uses Transforme
 * As previously mentioned, RRM includes various multi-objective optimization problems and classification tasks. Many of such problems either don’t have an optimal solution or their optimal solution is extremely complex to implement. Hence, various suboptimal or heuristic algorithms are used which achieve subpar performance. Additionally, a lot of input grouping, filtering and preprocessing are required to address various tasks within RRM, e.g., in scheduling, which increases the latency of decision making or packet processing.
 
 ## Purpose and Scope
-* Replace multiple isolated, heuristic RRM scheduling algorithms with a __unified AI agent__.
+* Replace multiple isolated, heuristic RRM scheduling algorithms with a __unified AI agent__ that allocates resources in a more efficient, adaptive and context-aware manner. 
 * Use the auto-regressive behaviour of Transformers to make sequential, context-aware resource-allocation decisions.
 * Support PDCCH, PDSCH, PUSCH, and PUCCH scheduling tasks and their subtasks. PRACH scheduling task may also be considered during initial access of users within cell.
 * Reduce feature engineering, input filtering, grouping, and platform specific implementation effort.
-* good to have decoupling of uplink and downlink channels for better uplink throughput (data rate) and avoiding capacity limitation for uplink.
+* Good to have introduce decoupling of uplink and downlink channels for better uplink throughput (data rate) and avoiding capacity limitation for uplink.
 
 ## System Architecture
 *	Input signals: Initial Configuration signals include CSI-RS port count and FDD/TDD mode. External Input signals include dynamic information such as downlink buffer status and power headroom.
