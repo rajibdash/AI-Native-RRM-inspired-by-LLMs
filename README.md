@@ -82,7 +82,7 @@ FLOAT[Float<br/>Sign + digit groups]
 MAP[Mapper<br/>Tokens to vocabulary IDs]
 end
 
-subgraph AGENT[4. AI agent(Unified)]
+subgraph AGENT[4. AI agent]
 direction TB
 ROUTE[Route by scheduling task]
 subgraph TASKS[Transformer functional blocks]
