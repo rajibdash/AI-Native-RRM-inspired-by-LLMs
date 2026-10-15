@@ -67,7 +67,7 @@ end
 
 subgraph CTX[2. Context assembly]
 direction TB
-MERGE[Merge configuration,<br/>live signals</br>and state]
+MERGE[Merge<br/>configuration,<br/>live signals</br>and state]
 MSL[Sliding context window<br/>Bounded token length]
 end
 
