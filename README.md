@@ -1,4 +1,4 @@
-# AI-Native-RRM-inspired-by-LLMs
+# AI-Native RRM inspired by LLMs (Draft)
 
 ## Design flow
 
