@@ -4,7 +4,7 @@ A small, runnable CPU reference implementation exploring a shared, autoregressiv
 
 > **Research prototype only.** This is not production-ready, has no hard real-time guarantee, and is not a complete 3GPP NR implementation. It does not claim training on real 1 km-cell data or throughput gains. Synthetic results measure imitation of the included teacher, not scheduler optimality or real-radio performance.
 
-## Quick start
+## A Quick start
 
 Python 3.10+ is required. Installation downloads PyTorch but no pretrained weights, external LLM service, API key, or GPU is needed.
 
@@ -21,7 +21,7 @@ pytest
 
 The baseline demo is deterministic for a fixed seed and does not need a model. Training defaults to a small CPU run; use the saved checkpoint for learned inference. The optional console command `ai-native-rrm` provides the same interface as `python -m ai_native_rrm`.
 
-## What is implemented
+## What is implemented?
 
 - Typed cell/UE observations, bounded deterministic token vocabulary, serialized numeric tokens, and a context window that preserves initial configuration and the live observation.
 - A shared encoder-decoder Transformer with task tokens, causal decoder masking, padding masks, teacher-forced synthetic imitation training, held-out episode seeds, and safe checkpoint loading.
@@ -40,7 +40,7 @@ PUSCH UE1 PRB0 LEN4 MCS7 SYM14 PUCCH UE2 PRB23 <EOS>
 ## Scope and simplifications
 
 - At most 8 stable UEs, one grant per task per slot, DL and UL PRBs each bounded to 128, CCE pool bounded to 64, MCS 0–15, and 14 or fewer symbols.
-- FDD is the default; configurable TDD patterns use `DL`, `UL`, and `BOTH`. DL and UL PRBs are independent pools; PUSCH and PUCCH share the UL pool.
+- NR FDD is the default; configurable NR TDD patterns use `DL`, `UL`, and `BOTH`. DL and UL PRBs are independent pools; PUSCH and PUCCH share the UL pool.
 - PDCCH aggregation is limited to 1/2/4/8/16 CCEs with aligned starts, and a PDSCH grant requires a matching PDCCH UE. This is not a complete CORESET, search-space, or PHY model.
 - Synthetic service capacity is `PRBs × symbols × (MCS + 1) × 10` bytes. It is only a toy queue model.
 - `PRACH` is an extension point, not an implemented or learned task. The original README's example data volumes and accuracy values remain unverified background, not results of this repository.
